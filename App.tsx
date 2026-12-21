@@ -18,6 +18,7 @@ import {
 } from 'react-native';
 import MapView, { Marker, PROVIDER_DEFAULT, Region } from 'react-native-maps';
 import Svg, { Circle, G, Path, Rect, Text as SvgText } from 'react-native-svg';
+import BottomNavBar from './src/components/BottomNavBar';
 
 type Position = [number, number];
 type Ring = Position[];
@@ -144,7 +145,7 @@ const mapProvinces = projectMap(geoData.features);
 const ankaraProvince = mapProvinces.find((province) => province.code === 6)!;
 const OPEN_PROVINCE_CODES = new Set([6, 29, 55]);
 
-type TravelPlace = {
+export type TravelPlace = {
   id: string;
   name: string;
   category: string;
@@ -154,7 +155,7 @@ type TravelPlace = {
   photos: { uri: string; credit: string; sourceUrl: string }[];
 };
 
-const ANKARA_PLACES: TravelPlace[] = [
+export const ANKARA_PLACES: TravelPlace[] = [
   {
     id: 'anitkabir',
     name: 'Anıtkabir',
@@ -220,9 +221,50 @@ const ANKARA_PLACES: TravelPlace[] = [
   },
 ];
 
-export function AnkaraMapScreen({ onBack }: { onBack: () => void }) {
+const ANKARA_MAP_STYLE = [
+  { elementType: 'geometry', stylers: [{ color: '#ECEEEB' }] },
+  { elementType: 'labels.text.fill', stylers: [{ color: '#707872' }] },
+  { elementType: 'labels.text.stroke', stylers: [{ color: '#F4F5F2' }] },
+  {
+    featureType: 'landscape.man_made',
+    elementType: 'geometry.fill',
+    stylers: [{ color: '#D9DEDA' }],
+  },
+  {
+    featureType: 'landscape.man_made',
+    elementType: 'geometry.stroke',
+    stylers: [{ color: '#C7CEC8' }],
+  },
+  { featureType: 'road', elementType: 'geometry', stylers: [{ color: '#FFFFFF' }] },
+  {
+    featureType: 'road',
+    elementType: 'geometry.stroke',
+    stylers: [{ color: '#D1D6D2' }],
+  },
+  {
+    featureType: 'road.highway',
+    elementType: 'geometry',
+    stylers: [{ color: '#C9D0CB' }],
+  },
+  {
+    featureType: 'road.highway',
+    elementType: 'geometry.stroke',
+    stylers: [{ color: '#BAC2BC' }],
+  },
+  {
+    featureType: 'administrative',
+    elementType: 'geometry.stroke',
+    stylers: [{ color: '#C3CAC4' }],
+  },
+  { featureType: 'poi', stylers: [{ visibility: 'off' }] },
+  { featureType: 'transit', stylers: [{ visibility: 'off' }] },
+  { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#D9E0DC' }] },
+];
+
+export function AnkaraMapScreen({ onBack, initialPlaceId }: { onBack: () => void; initialPlaceId?: string }) {
   const { width, height } = useWindowDimensions();
   const [selectedPlace, setSelectedPlace] = useState<TravelPlace | null>(null);
+  const mapRef = useRef<MapView | null>(null);
   const drawerPosition = useRef(new Animated.Value(-Math.min(width * 0.88, 380))).current;
   const drawerWidth = Math.min(width * 0.88, 380);
   const initialRegion: Region = {
@@ -230,6 +272,19 @@ export function AnkaraMapScreen({ onBack }: { onBack: () => void }) {
     longitude: 32.852,
     latitudeDelta: 0.035,
     longitudeDelta: 0.04,
+  };
+  const zoomBy = async (amount: number) => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    try {
+      const camera = await map.getCamera();
+      const currentZoom = camera.zoom ?? 15;
+      const nextZoom = Math.max(9, Math.min(20, currentZoom + amount));
+      map.animateCamera({ zoom: nextZoom }, { duration: 220 });
+    } catch {
+      map.animateCamera({ zoom: amount > 0 ? 16 : 14 }, { duration: 220 });
+    }
   };
 
   useEffect(() => {
@@ -241,6 +296,12 @@ export function AnkaraMapScreen({ onBack }: { onBack: () => void }) {
       mass: 0.85,
     }).start();
   }, [drawerPosition, drawerWidth, selectedPlace]);
+
+  useEffect(() => {
+    if (!initialPlaceId) return;
+    const place = ANKARA_PLACES.find((item) => item.id === initialPlaceId);
+    if (place) setSelectedPlace(place);
+  }, [initialPlaceId]);
 
   const openDirections = async (place: TravelPlace) => {
     const destination = encodeURIComponent(
@@ -258,9 +319,14 @@ export function AnkaraMapScreen({ onBack }: { onBack: () => void }) {
     <View style={styles.ankaraScreen}>
       <StatusBar style="dark" />
       <MapView
+        ref={mapRef}
         style={StyleSheet.absoluteFill}
         provider={PROVIDER_DEFAULT}
         initialRegion={initialRegion}
+        customMapStyle={ANKARA_MAP_STYLE}
+        showsBuildings
+        showsIndoors={false}
+        showsTraffic={false}
         showsCompass={false}
         toolbarEnabled={false}
         accessibilityLabel="Ankara gezilecek yerler haritası"
@@ -272,7 +338,8 @@ export function AnkaraMapScreen({ onBack }: { onBack: () => void }) {
             title={place.name}
             description="Detayları görmek için dokun"
             onPress={() => setSelectedPlace(place)}
-            tracksViewChanges={false}
+            // Android needs to capture the custom marker view after it has rendered.
+            tracksViewChanges
           >
             <View style={styles.markerWrap}>
               <View style={styles.markerPin}>
@@ -296,6 +363,26 @@ export function AnkaraMapScreen({ onBack }: { onBack: () => void }) {
           <Text style={styles.placeCountNumber}>{ANKARA_PLACES.length}</Text>
           <Text style={styles.placeCountLabel}>yer</Text>
         </View>
+      </View>
+
+      <View style={styles.ankaraZoomControls}>
+        <Pressable
+          style={styles.ankaraZoomButton}
+          onPress={() => void zoomBy(1)}
+          accessibilityRole="button"
+          accessibilityLabel="Haritayı yakınlaştır"
+        >
+          <Text style={styles.ankaraZoomText}>＋</Text>
+        </Pressable>
+        <View style={styles.ankaraZoomDivider} />
+        <Pressable
+          style={styles.ankaraZoomButton}
+          onPress={() => void zoomBy(-1)}
+          accessibilityRole="button"
+          accessibilityLabel="Haritayı uzaklaştır"
+        >
+          <Text style={styles.ankaraZoomText}>−</Text>
+        </Pressable>
       </View>
 
       {!selectedPlace && (
@@ -376,6 +463,7 @@ export function AnkaraMapScreen({ onBack }: { onBack: () => void }) {
           </>
         )}
       </Animated.View>
+      <BottomNavBar selected="home" />
     </View>
   );
 }
@@ -454,10 +542,10 @@ export default function App() {
                 isOpen
                   ? router.push(
                       province.code === 6
-                        ? '/ankara'
+                        ? '/(tabs)/home/ankara'
                         : province.code === 29
-                          ? '/gumushane'
-                          : '/samsun',
+                          ? '/(tabs)/home/gumushane'
+                          : '/(tabs)/home/samsun',
                     )
                   : setLockedProvince(province.name)
               }
@@ -624,23 +712,8 @@ export default function App() {
         </Pressable>
       </View>
 
-      <View style={styles.bottomOverlay} pointerEvents="box-none">
-        <View style={styles.legendCard}>
-          <View style={styles.legendRow}>
-            <View style={styles.legendItem}>
-              <View style={styles.openSwatch} />
-              <Text style={styles.legendText}>3 il açık</Text>
-            </View>
-            <View style={styles.legendItem}>
-              <View style={styles.lockedSwatch} />
-              <Text style={styles.legendText}>Kilitli iller</Text>
-            </View>
-          </View>
-          <Text style={styles.attribution}>
-            Haritayı sürükle · © OpenStreetMap katkıcıları (ODbL)
-          </Text>
-        </View>
-      </View>
+      <Text style={styles.attributionOverlay}>© OpenStreetMap katkıcıları (ODbL)</Text>
+      <BottomNavBar selected="home" />
 
       <Modal
         transparent
@@ -751,7 +824,7 @@ const styles = StyleSheet.create({
   mapTip: {
     position: 'absolute',
     alignSelf: 'center',
-    bottom: 30,
+    bottom: 78,
     paddingHorizontal: 16,
     paddingVertical: 11,
     borderRadius: 18,
@@ -766,6 +839,36 @@ const styles = StyleSheet.create({
     color: '#4C5B50',
     fontSize: 11,
     fontWeight: '700',
+  },
+  ankaraZoomControls: {
+    position: 'absolute',
+    right: 16,
+    bottom: 112,
+    borderRadius: 16,
+    overflow: 'hidden',
+    backgroundColor: '#FFFFFF',
+    shadowColor: '#25352A',
+    shadowOpacity: 0.16,
+    shadowRadius: 9,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 5,
+  },
+  ankaraZoomButton: {
+    width: 46,
+    height: 46,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  ankaraZoomText: {
+    color: '#435A4A',
+    fontSize: 25,
+    lineHeight: 29,
+    fontWeight: '500',
+  },
+  ankaraZoomDivider: {
+    height: 1,
+    marginHorizontal: 9,
+    backgroundColor: '#E3E8E3',
   },
   markerWrap: {
     alignItems: 'center',
@@ -806,7 +909,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 0,
     top: 0,
-    bottom: 0,
+    bottom: 66,
     backgroundColor: '#FFFFFF',
     borderTopRightRadius: 26,
     borderBottomRightRadius: 26,
@@ -1015,58 +1118,14 @@ const styles = StyleSheet.create({
     lineHeight: 29,
     fontWeight: '500',
   },
-  bottomOverlay: {
+  attributionOverlay: {
     position: 'absolute',
-    left: 16,
-    right: 74,
-    bottom: 14,
-  },
-  legendCard: {
-    backgroundColor: 'rgba(255,255,255,0.9)',
-    borderRadius: 18,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    shadowColor: '#304139',
-    shadowOpacity: 0.1,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 3,
-  },
-  legendRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  legendItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  openSwatch: {
-    width: 14,
-    height: 14,
-    backgroundColor: '#FFFFFF',
-    borderColor: '#48684F',
-    borderWidth: 1.2,
-    borderRadius: 4,
-    marginRight: 6,
-  },
-  lockedSwatch: {
-    width: 14,
-    height: 14,
-    backgroundColor: '#D0D5D2',
-    borderRadius: 4,
-    marginRight: 6,
-  },
-  legendText: {
-    color: '#5F6B63',
-    fontSize: 10,
-    fontWeight: '700',
-  },
-  attribution: {
-    color: '#89938C',
-    fontSize: 9,
+    left: 8,
+    right: 8,
+    bottom: 69,
+    color: '#718078',
+    fontSize: 8,
     textAlign: 'center',
-    marginTop: 8,
   },
   cityPage: {
     flex: 1,

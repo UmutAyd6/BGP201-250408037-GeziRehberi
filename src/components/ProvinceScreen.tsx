@@ -1,5 +1,6 @@
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaView, StyleSheet, Text, Pressable } from 'react-native';
+import BottomNavBar from './BottomNavBar';
 
 type ProvinceScreenProps = {
   name: string;
@@ -15,6 +16,7 @@ export default function ProvinceScreen({ name, onBack }: ProvinceScreenProps) {
         <Text style={styles.backLabel}>Haritaya dön</Text>
       </Pressable>
       <Text style={styles.title}>{name}</Text>
+      <BottomNavBar selected="home" />
     </SafeAreaView>
   );
 }
@@ -25,6 +27,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     paddingHorizontal: 22,
     paddingTop: 14,
+    paddingBottom: 76,
   },
   backButton: {
     flexDirection: 'row',

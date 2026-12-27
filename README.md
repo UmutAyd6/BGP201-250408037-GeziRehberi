@@ -2,6 +2,11 @@
 
 React Native ve Expo ile geliştirilen şehir gezi rehberi. Kullanıcılar şehir haritalarındaki gezi noktalarını inceleyebilir, rota açabilir ve yerleri favorilerine kaydedebilir.
 
+## Proje bilgisi
+
+- Öğrenci numarası: 250408037
+- GitHub: [UmutAyd6](https://github.com/UmutAyd6)
+
 ## Özellikler
 
 - Türkiye haritasından açık şehirleri seçme

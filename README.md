@@ -45,7 +45,7 @@ React Native ve Expo ile geliştirilen şehir gezi rehberi. Kullanıcılar şehi
    npx expo start
    ```
 
-Expo Go ile QR kodu okutabilir veya Android emülatöründe açabilirsin.
+Expo Go simülatörde açılır.
 
 ## Proje yapısı
 
@@ -80,6 +80,4 @@ npx tsc --noEmit
 
 OpenAI Codex; planlama, hata ayıklama ve kod geliştirme desteği için kullanılmıştır. Proje sahibi kodu gözden geçirip açıklayabilmelidir.
 
-## Demo videosu
 
-Final teslimi için uygulamanın temel akışlarını gösteren 2–3 dakikalık ekran kaydı `docs/` klasörüne eklenecektir.

@@ -1,9 +1,9 @@
 import { FlatList, Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
-import { getPlacesForCity } from '../../lib/ankaraPlaces';
+import { getPlacesForCity } from '../../data/cityPlaces';
 import { authStyles as s } from '../../components/authStyles';
-import { useFavorites } from '../../lib/favorites';
-import { usePlaces } from '../../lib/PlacesContext';
+import { useFavorites } from '../../hooks/useFavorites';
+import { usePlaces } from '../../context/PlacesContext';
 
 export default function FavoritesScreen() {
   const { ids } = useFavorites();

@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import { subscribePlaces, type TravelPlace } from './places';
+import { subscribePlaces } from '../services/places';
+import type { TravelPlace } from '../types/place';
 
 const PlacesContext = createContext<TravelPlace[]>([]);
 

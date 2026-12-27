@@ -1,4 +1,4 @@
-import type { TravelPlace } from './places';
+import type { TravelPlace } from '../types/place';
 
 export const ANKARA_PLACES: TravelPlace[] = [
   {

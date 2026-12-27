@@ -1,18 +1,6 @@
 import { collection, deleteDoc, doc, onSnapshot, setDoc, Unsubscribe } from 'firebase/firestore';
 import { db } from './firebase';
-
-export type PlacePhoto = { uri: string; credit: string; sourceUrl: string };
-export type TravelPlace = {
-  id: string;
-  name: string;
-  category: string;
-  description: string;
-  address: string;
-  city?: string;
-  coordinate: { latitude: number; longitude: number };
-  photos: PlacePhoto[];
-};
-export type PlaceInput = Omit<TravelPlace, 'id'>;
+import type { PlaceInput, TravelPlace } from '../types/place';
 
 export function subscribePlaces(onPlaces: (places: TravelPlace[]) => void, onError: (error: Error) => void): Unsubscribe | null {
   if (!db) return null;

@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { router } from 'expo-router';
-import { getStartupDestination } from '../lib/auth';
+import { getStartupDestination } from '../services/auth';
 import { palette } from '../components/authStyles';
 
 export default function StartupRoute() {

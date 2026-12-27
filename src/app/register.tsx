@@ -3,7 +3,7 @@ import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import CityPicker from '../components/CityPicker';
 import { authStyles as s, palette } from '../components/authStyles';
-import { getAuthErrorMessage, registerUser } from '../lib/auth';
+import { getAuthErrorMessage, registerUser } from '../services/auth';
 
 export default function RegisterScreen() {
   const [form, setForm] = useState({ firstName: '', lastName: '', email: '', password: '', confirm: '', age: '', city: '' });

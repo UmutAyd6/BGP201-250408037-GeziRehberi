@@ -2,10 +2,11 @@ import { useEffect, useState } from 'react';
 import { router } from 'expo-router';
 import { Alert, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { authStyles as s, palette } from '../../components/authStyles';
-import { getCurrentDeveloperEmail, logoutUser } from '../../lib/auth';
-import { PlaceInput, removePlace, savePlace, TravelPlace } from '../../lib/places';
-import { usePlaces } from '../../lib/PlacesContext';
-import { findCoordinates } from '../../lib/geocoding';
+import { getCurrentDeveloperEmail, logoutUser } from '../../services/auth';
+import { removePlace, savePlace } from '../../services/places';
+import type { PlaceInput, TravelPlace } from '../../types/place';
+import { usePlaces } from '../../context/PlacesContext';
+import { findCoordinates } from '../../services/geocoding';
 
 const blank = { city: 'Ankara', name: '', category: '', description: '', address: '', latitude: '', longitude: '' };
 const cities = ['Ankara', 'Samsun', 'Gümüşhane'];

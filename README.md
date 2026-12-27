@@ -48,7 +48,12 @@ Expo Go ile QR kodu okutabilir veya Android emülatöründe açabilirsin.
 assets/         Görsel ve Türkiye il sınırları verisi
 src/app/        Expo Router ekranları
 src/components/ Tekrar kullanılan arayüz parçaları
-src/lib/        Firebase, gezi noktaları ve yardımcı işlemler
+src/constants/  Tema ve ortak sabitler
+src/context/    Ekranlar arasında paylaşılan durum
+src/data/       Harita ve örnek gezi noktaları
+src/hooks/      Tekrar kullanılan React kancaları
+src/services/   Firebase ve dış servis işlemleri
+src/types/      TypeScript veri tipleri
 docs/           Teslim belgeleri ve demo kaydı
 ```
 

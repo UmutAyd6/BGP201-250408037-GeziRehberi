@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput } from 'react-native';
 import { router } from 'expo-router';
 import { authStyles as s } from '../../components/authStyles';
-import { getAuthErrorMessage, loginDeveloper } from '../../lib/auth';
+import { getAuthErrorMessage, loginDeveloper } from '../../services/auth';
 
 export default function DeveloperLoginScreen() {
   const [email, setEmail] = useState('');

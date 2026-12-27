@@ -1,0 +1,41 @@
+export const colors = {
+  paper: '#F2F0E8',
+  green: '#38543F',
+  ink: '#25332A',
+  muted: '#7E877F',
+  line: '#D9DDD5',
+  white: '#FFFFFF',
+  red: '#A9443F',
+  mapBackground: '#E6E9E4',
+  mapForest: '#405740',
+  mapForestDark: '#27372C',
+  mapForestLight: '#738276',
+  mapWater: '#C8D9D7',
+  mapRoad: '#FFFFFF',
+  mapRoadBorder: '#D1D6D2',
+  mapBorder: '#C3CAC4',
+  mapLabel: '#707872',
+  mapLabelOutline: '#F4F5F2',
+  mapLand: '#D9DEDA',
+  mapLocked: '#D0D5D2',
+  mapOverlay: '#FFFFFF',
+  mapTextLight: '#DDE8DB',
+  mapText: '#4C5B50',
+  mapMuted: '#89938C',
+  mapLine: '#E3E8E3',
+  mapFavorite: '#B74B47',
+  mapScrim: 'rgba(25, 32, 26, 0.32)',
+};
+
+export const fontSizes = {
+  tiny: 8,
+  caption: 10,
+  small: 12,
+  body: 14,
+  large: 16,
+  heading: 19,
+  title: 27,
+  hero: 32,
+};
+
+export const palette = colors;

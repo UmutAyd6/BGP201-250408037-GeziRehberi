@@ -1,5 +1,5 @@
 import { Stack } from 'expo-router';
-import { PlacesProvider } from '../lib/PlacesContext';
+import { PlacesProvider } from '../context/PlacesContext';
 
 export default function RootLayout() {
   return <PlacesProvider><Stack screenOptions={{ headerShown: false, animation: 'slide_from_right' }}>

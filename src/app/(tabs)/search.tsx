@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react';
 import { FlatList, Pressable, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
-import { getPlacesForCity } from '../../lib/ankaraPlaces';
+import { getPlacesForCity } from '../../data/cityPlaces';
 import { authStyles as s, palette } from '../../components/authStyles';
-import { usePlaces } from '../../lib/PlacesContext';
+import { usePlaces } from '../../context/PlacesContext';
 
 export default function SearchScreen() {
   const [query, setQuery] = useState('');

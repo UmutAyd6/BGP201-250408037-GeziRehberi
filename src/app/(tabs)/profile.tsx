@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { authStyles as s } from '../../components/authStyles';
-import { getCurrentProfile, logoutUser, UserProfile } from '../../lib/auth';
+import { getCurrentProfile, logoutUser } from '../../services/auth';
+import type { UserProfile } from '../../types/user';
 
 export default function ProfileScreen() {
   const [profile, setProfile] = useState<UserProfile | null>(null);

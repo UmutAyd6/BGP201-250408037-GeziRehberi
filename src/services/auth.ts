@@ -2,16 +2,9 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createUserWithEmailAndPassword, deleteUser, signInWithEmailAndPassword, signOut } from 'firebase/auth';
 import { doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { auth, db, isFirebaseConfigured } from './firebase';
+import type { UserProfile } from '../types/user';
 
 const HAS_USED_AUTH_KEY = 'gezi-rehberi-has-used-auth-v1';
-
-export type UserProfile = {
-  firstName: string;
-  lastName: string;
-  email: string;
-  age: number;
-  city: string;
-};
 
 function requireFirebaseConfig() {
   if (!isFirebaseConfigured) throw new Error('Firebase henüz bağlanmamış. Proje ayarlarını .env dosyasına ekle.');

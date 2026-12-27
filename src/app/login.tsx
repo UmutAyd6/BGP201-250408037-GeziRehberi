@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import { authStyles as s } from '../components/authStyles';
-import { getAuthErrorMessage, loginUser } from '../lib/auth';
+import { getAuthErrorMessage, loginUser } from '../services/auth';
 
 export default function LoginScreen() {
   const [email, setEmail] = useState(''); const [password, setPassword] = useState(''); const [error, setError] = useState('');

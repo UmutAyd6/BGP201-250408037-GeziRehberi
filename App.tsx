@@ -1,5 +1,6 @@
 import { StatusBar } from 'expo-status-bar';
 import { router } from 'expo-router';
+import * as Location from 'expo-location';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
@@ -19,6 +20,10 @@ import {
 import MapView, { Marker, PROVIDER_DEFAULT, Region } from 'react-native-maps';
 import Svg, { Circle, G, Path, Rect, Text as SvgText } from 'react-native-svg';
 import BottomNavBar from './src/components/BottomNavBar';
+import type { TravelPlace } from './src/lib/places';
+import { usePlaces } from './src/lib/PlacesContext';
+import { useFavorites } from './src/lib/favorites';
+import { getPlacesForCity } from './src/lib/ankaraPlaces';
 
 type Position = [number, number];
 type Ring = Position[];
@@ -145,82 +150,6 @@ const mapProvinces = projectMap(geoData.features);
 const ankaraProvince = mapProvinces.find((province) => province.code === 6)!;
 const OPEN_PROVINCE_CODES = new Set([6, 29, 55]);
 
-export type TravelPlace = {
-  id: string;
-  name: string;
-  category: string;
-  description: string;
-  address: string;
-  coordinate: { latitude: number; longitude: number };
-  photos: { uri: string; credit: string; sourceUrl: string }[];
-};
-
-export const ANKARA_PLACES: TravelPlace[] = [
-  {
-    id: 'anitkabir',
-    name: 'Anıtkabir',
-    category: 'Tarih · Anıt',
-    description:
-      'Türkiye Cumhuriyeti’nin kurucusu Mustafa Kemal Atatürk’ün anıt mezarı. Anıt alanında müze bölümleri ve tören meydanı da bulunur.',
-    address: 'Anıt Caddesi, Tandoğan, Çankaya / Ankara',
-    coordinate: { latitude: 39.92556, longitude: 32.83778 },
-    photos: [
-      {
-        uri: 'https://upload.wikimedia.org/wikipedia/commons/4/4f/Anitkabir.JPG',
-        credit: 'Raskolt · CC BY-SA 2.5',
-        sourceUrl: 'https://commons.wikimedia.org/wiki/File:Anitkabir.JPG',
-      },
-      {
-        uri: 'https://commons.wikimedia.org/wiki/Special:FilePath/An%C4%B1tkabir%20-%20Ankara.jpg?width=1280',
-        credit: 'İlke.bahceci · CC BY-SA 4.0',
-        sourceUrl: 'https://commons.wikimedia.org/wiki/File:An%C4%B1tkabir_-_Ankara.jpg',
-      },
-    ],
-  },
-  {
-    id: 'ankara-kalesi',
-    name: 'Ankara Kalesi',
-    category: 'Tarih · Manzara',
-    description:
-      'Ankara’nın eski kent dokusuna hâkim tepede yer alan kale, surları ve çevresindeki tarihi sokaklarıyla şehrin önemli duraklarından biridir.',
-    address: 'Kale Mahallesi, 06230 Altındağ / Ankara',
-    coordinate: { latitude: 39.941664, longitude: 32.865447 },
-    photos: [
-      {
-        uri: 'https://upload.wikimedia.org/wikipedia/commons/thumb/7/7d/Ankara_Kalesi.jpg/1280px-Ankara_Kalesi.jpg',
-        credit: 'Ugur0641 · CC BY-SA 4.0',
-        sourceUrl: 'https://commons.wikimedia.org/wiki/File:Ankara_Kalesi.jpg',
-      },
-      {
-        uri: 'https://commons.wikimedia.org/wiki/Special:FilePath/Ankara_Castle.jpg?width=1280',
-        credit: 'Bernard Gagnon · CC BY-SA',
-        sourceUrl: 'https://commons.wikimedia.org/wiki/File:Ankara_Castle.jpg',
-      },
-    ],
-  },
-  {
-    id: 'anadolu-medeniyetleri-muzesi',
-    name: 'Anadolu Medeniyetleri Müzesi',
-    category: 'Müze · Tarih',
-    description:
-      'Anadolu arkeolojisine odaklanan müzede Paleolitik Çağ’dan klasik dönemlere uzanan eserleri kronolojik bir akışla görebilirsin.',
-    address: 'Gözcü Sokak, Kale Mahallesi, Altındağ / Ankara',
-    coordinate: { latitude: 39.938303, longitude: 32.861947 },
-    photos: [
-      {
-        uri: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c5/Anadolu_Medeniyetleri_M%C3%BCzesi.jpg/1280px-Anadolu_Medeniyetleri_M%C3%BCzesi.jpg',
-        credit: 'José Luis Filpo Cabana · CC BY 3.0',
-        sourceUrl: 'https://commons.wikimedia.org/wiki/File:Anadolu_Medeniyetleri_M%C3%BCzesi.jpg',
-      },
-      {
-        uri: 'https://commons.wikimedia.org/wiki/Special:FilePath/Ankara_-_Anadolu_Medeniyetleri_M%C3%BCzesi_1225.jpg?width=1280',
-        credit: 'Phyrexian · CC BY-SA 4.0',
-        sourceUrl: 'https://commons.wikimedia.org/wiki/File:Ankara_-_Anadolu_Medeniyetleri_M%C3%BCzesi_1225.jpg',
-      },
-    ],
-  },
-];
-
 const ANKARA_MAP_STYLE = [
   { elementType: 'geometry', stylers: [{ color: '#ECEEEB' }] },
   { elementType: 'labels.text.fill', stylers: [{ color: '#707872' }] },
@@ -261,18 +190,31 @@ const ANKARA_MAP_STYLE = [
   { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#D9E0DC' }] },
 ];
 
-export function AnkaraMapScreen({ onBack, initialPlaceId }: { onBack: () => void; initialPlaceId?: string }) {
+const CITY_REGIONS: Record<string, Region> = {
+  Ankara: { latitude: 39.934, longitude: 32.852, latitudeDelta: 0.035, longitudeDelta: 0.04 },
+  Samsun: { latitude: 41.292, longitude: 36.335, latitudeDelta: 0.045, longitudeDelta: 0.05 },
+  'Gümüşhane': { latitude: 40.49, longitude: 39.43, latitudeDelta: 0.07, longitudeDelta: 0.075 },
+};
+
+export function CityMapScreen({ city, onBack, initialPlaceId }: { city: string; onBack: () => void; initialPlaceId?: string }) {
   const { width, height } = useWindowDimensions();
   const [selectedPlace, setSelectedPlace] = useState<TravelPlace | null>(null);
+  const cloudPlaces = usePlaces();
+  const [locationPermission, setLocationPermission] = useState<'unknown' | 'granted' | 'denied'>('unknown');
+  const { ids: favoriteIds, setFavorite } = useFavorites();
   const mapRef = useRef<MapView | null>(null);
   const drawerPosition = useRef(new Animated.Value(-Math.min(width * 0.88, 380))).current;
   const drawerWidth = Math.min(width * 0.88, 380);
-  const initialRegion: Region = {
-    latitude: 39.934,
-    longitude: 32.852,
-    latitudeDelta: 0.035,
-    longitudeDelta: 0.04,
-  };
+  const initialRegion = CITY_REGIONS[city] || CITY_REGIONS.Ankara;
+  const places = useMemo(() => getPlacesForCity(city, cloudPlaces), [city, cloudPlaces]);
+
+  useEffect(() => {
+    let active = true;
+    Location.getForegroundPermissionsAsync().then((permission) => {
+      if (active) setLocationPermission(permission.granted ? 'granted' : 'denied');
+    }).catch(() => undefined);
+    return () => { active = false; };
+  }, []);
   const zoomBy = async (amount: number) => {
     const map = mapRef.current;
     if (!map) return;
@@ -299,9 +241,9 @@ export function AnkaraMapScreen({ onBack, initialPlaceId }: { onBack: () => void
 
   useEffect(() => {
     if (!initialPlaceId) return;
-    const place = ANKARA_PLACES.find((item) => item.id === initialPlaceId);
+    const place = places.find((item) => item.id === initialPlaceId);
     if (place) setSelectedPlace(place);
-  }, [initialPlaceId]);
+  }, [initialPlaceId, places]);
 
   const openDirections = async (place: TravelPlace) => {
     const destination = encodeURIComponent(
@@ -314,6 +256,7 @@ export function AnkaraMapScreen({ onBack, initialPlaceId }: { onBack: () => void
       Alert.alert('Haritalar açılamadı', 'Google Maps bağlantısını tekrar deneyebilirsin.');
     }
   };
+  const selectedIsFavorite = selectedPlace ? favoriteIds.includes(selectedPlace.id) : false;
 
   return (
     <View style={styles.ankaraScreen}>
@@ -324,14 +267,15 @@ export function AnkaraMapScreen({ onBack, initialPlaceId }: { onBack: () => void
         provider={PROVIDER_DEFAULT}
         initialRegion={initialRegion}
         customMapStyle={ANKARA_MAP_STYLE}
+        showsUserLocation={locationPermission === 'granted'}
         showsBuildings
         showsIndoors={false}
         showsTraffic={false}
         showsCompass={false}
         toolbarEnabled={false}
-        accessibilityLabel="Ankara gezilecek yerler haritası"
+        accessibilityLabel={city + ' gezilecek yerler haritası'}
       >
-        {ANKARA_PLACES.map((place) => (
+        {places.map((place) => (
           <Marker
             key={place.id}
             coordinate={place.coordinate}
@@ -357,13 +301,19 @@ export function AnkaraMapScreen({ onBack, initialPlaceId }: { onBack: () => void
         </Pressable>
         <View style={styles.ankaraHeadingCard}>
           <Text style={styles.ankaraEyebrow}>ROTA REHBERİ</Text>
-          <Text style={styles.ankaraHeading}>Ankara</Text>
+          <Text style={styles.ankaraHeading}>{city}</Text>
         </View>
         <View style={styles.placeCount}>
-          <Text style={styles.placeCountNumber}>{ANKARA_PLACES.length}</Text>
+          <Text style={styles.placeCountNumber}>{places.length}</Text>
           <Text style={styles.placeCountLabel}>yer</Text>
         </View>
       </View>
+
+      {locationPermission === 'denied' && (
+        <Pressable style={[styles.locationNotice, { top: Math.max(82, height * 0.12) }]} onPress={() => void Linking.openSettings()}>
+          <Text style={styles.locationNoticeText}>Konum izni kapalı. Harita yine kullanılabilir; izin vermek için ayarlara dokun.</Text>
+        </Pressable>
+      )}
 
       <View style={styles.ankaraZoomControls}>
         <Pressable
@@ -426,21 +376,19 @@ export function AnkaraMapScreen({ onBack, initialPlaceId }: { onBack: () => void
               showsVerticalScrollIndicator={false}
               contentContainerStyle={styles.drawerContent}
             >
-              <ScrollView
-                horizontal
-                pagingEnabled
-                showsHorizontalScrollIndicator={false}
-                style={styles.photoGallery}
-              >
-                {selectedPlace.photos.map((photo, index) => (
-                  <View key={photo.uri + index} style={{ width: drawerWidth - 36 }}>
+              <View style={styles.photoGalleryWrap}>
+                {selectedPlace.photos.length ? <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} style={styles.photoGallery}>
+                  {selectedPlace.photos.map((photo, index) => <View key={photo.uri + index} style={{ width: drawerWidth - 36 }}>
                     <Image source={{ uri: photo.uri }} style={styles.placePhoto} resizeMode="cover" />
-                    <Pressable onPress={() => void Linking.openURL(photo.sourceUrl)}>
-                      <Text style={styles.photoCredit}>Fotoğraf: {photo.credit} · Kaynağı gör</Text>
-                    </Pressable>
-                  </View>
-                ))}
-              </ScrollView>
+                    <Pressable onPress={() => void Linking.openURL(photo.sourceUrl)}><Text style={styles.photoCredit}>Fotoğraf: {photo.credit} · Kaynağı gör</Text></Pressable>
+                  </View>)}
+                </ScrollView> : <View style={[styles.placePhoto, styles.photoEmpty]}><Text style={styles.photoEmptyText}>Fotoğraf eklenmemiş</Text></View>}
+                <Pressable style={styles.favoriteButton} accessibilityRole="button"
+                  accessibilityLabel={selectedIsFavorite ? 'Favorilerden çıkar' : 'Favorilere ekle'}
+                  onPress={() => void setFavorite(selectedPlace.id, !selectedIsFavorite).catch((error: unknown) => Alert.alert('Favori kaydedilemedi', error instanceof Error ? error.message : 'Tekrar deneyebilirsin.'))}>
+                  <Text style={[styles.favoriteIcon, selectedIsFavorite && styles.favoriteIconSaved]}>{selectedIsFavorite ? '♥' : '♡'}</Text>
+                </Pressable>
+              </View>
               <Text style={styles.placeCategory}>{selectedPlace.category.toLocaleUpperCase('tr-TR')}</Text>
               <Text style={styles.placeTitle}>{selectedPlace.name}</Text>
               <Text style={styles.placeDescription}>{selectedPlace.description}</Text>
@@ -479,6 +427,20 @@ export default function App() {
   const zoomRef = useRef(zoom);
   viewport.current = { width, height };
   zoomRef.current = zoom;
+
+  useEffect(() => {
+    const requestLocationPermission = async () => {
+      try {
+        const current = await Location.getForegroundPermissionsAsync();
+        if (current.status === 'undetermined') {
+          await Location.requestForegroundPermissionsAsync();
+        }
+      } catch {
+        // The guide remains usable when location access is unavailable or denied.
+      }
+    };
+    void requestLocationPermission();
+  }, []);
 
   useEffect(() => {
     const maxX = Math.max(0, (MAP_WIDTH * zoom - width) / 2);
@@ -840,6 +802,17 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '700',
   },
+  locationNotice: {
+    position: 'absolute',
+    left: 18,
+    right: 18,
+    paddingHorizontal: 13,
+    paddingVertical: 11,
+    borderRadius: 14,
+    backgroundColor: '#FFFFFF',
+    elevation: 4,
+  },
+  locationNoticeText: { color: '#405740', fontSize: 12, lineHeight: 17, fontWeight: '600' },
   ankaraZoomControls: {
     position: 'absolute',
     right: 16,
@@ -955,6 +928,16 @@ const styles = StyleSheet.create({
     marginTop: 14,
     marginBottom: 20,
   },
+  photoGalleryWrap: { position: 'relative' },
+  favoriteButton: {
+    position: 'absolute', top: 24, right: 12, width: 44, height: 44, borderRadius: 22,
+    alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.96)',
+    shadowColor: '#26352B', shadowOpacity: 0.18, shadowRadius: 7, elevation: 4,
+  },
+  favoriteIcon: { color: '#405740', fontSize: 28, lineHeight: 32 },
+  favoriteIconSaved: { color: '#B74B47' },
+  photoEmpty: { marginTop: 14, marginBottom: 20, alignItems: 'center', justifyContent: 'center' },
+  photoEmptyText: { color: '#7E877F', fontSize: 13 },
   placePhoto: {
     width: '100%',
     height: 195,
@@ -1126,36 +1109,6 @@ const styles = StyleSheet.create({
     color: '#718078',
     fontSize: 8,
     textAlign: 'center',
-  },
-  cityPage: {
-    flex: 1,
-    backgroundColor: '#FFFFFF',
-    paddingHorizontal: 22,
-    paddingTop: 14,
-  },
-  backButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    paddingVertical: 8,
-    paddingRight: 12,
-  },
-  backArrow: {
-    color: '#29362C',
-    fontSize: 31,
-    marginTop: -3,
-    marginRight: 7,
-  },
-  backLabel: {
-    color: '#536153',
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  cityTitle: {
-    color: '#273128',
-    fontSize: 30,
-    fontWeight: '800',
-    marginTop: 21,
   },
   modalBackdrop: {
     flex: 1,

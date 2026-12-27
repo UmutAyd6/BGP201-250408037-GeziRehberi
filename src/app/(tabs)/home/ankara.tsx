@@ -1,7 +1,7 @@
 import { useRouter, useLocalSearchParams } from 'expo-router';
-import { AnkaraMapScreen } from '../../../../App';
+import { CityMapScreen } from '../../../../App';
 export default function AnkaraRoute() {
   const router = useRouter();
   const { place } = useLocalSearchParams<{ place?: string }>();
-  return <AnkaraMapScreen onBack={() => router.back()} initialPlaceId={place} />;
+  return <CityMapScreen city="Ankara" onBack={() => router.back()} initialPlaceId={place} />;
 }

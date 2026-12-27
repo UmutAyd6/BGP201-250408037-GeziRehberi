@@ -2,17 +2,17 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import TabGlyph from './TabGlyph';
 
-type TabName = 'home' | 'suggestions' | 'search' | 'profile';
+type TabName = 'home' | 'favorites' | 'search' | 'profile';
 
 const destinations: Record<TabName, string> = {
   home: '/(tabs)/home',
-  suggestions: '/(tabs)/suggestions',
+  favorites: '/(tabs)/favorites',
   search: '/(tabs)/search',
   profile: '/(tabs)/profile',
 };
 
 export default function BottomNavBar({ selected }: { selected: TabName }) {
-  const tabs: TabName[] = ['home', 'suggestions', 'search', 'profile'];
+  const tabs: TabName[] = ['home', 'favorites', 'search', 'profile'];
   return (
     <View style={styles.bar}>
       {tabs.map((tab) => (
@@ -21,7 +21,7 @@ export default function BottomNavBar({ selected }: { selected: TabName }) {
           style={styles.button}
           onPress={() => router.replace(destinations[tab] as never)}
           accessibilityRole="button"
-          accessibilityLabel={tab === 'home' ? 'Ana sayfa' : tab === 'suggestions' ? 'Öneriler' : tab === 'search' ? 'Ara' : 'Profil'}
+          accessibilityLabel={tab === 'home' ? 'Ana sayfa' : tab === 'favorites' ? 'Favoriler' : tab === 'search' ? 'Ara' : 'Profil'}
         >
           <TabGlyph name={tab} color={selected === tab ? '#38543F' : '#98A099'} size={24} />
         </Pressable>

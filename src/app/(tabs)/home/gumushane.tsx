@@ -1,3 +1,7 @@
-import { useRouter } from 'expo-router';
-import ProvinceScreen from '../../../components/ProvinceScreen';
-export default function GumushaneRoute() { const router = useRouter(); return <ProvinceScreen name="Gümüşhane" onBack={() => router.back()} />; }
+import { useRouter, useLocalSearchParams } from 'expo-router';
+import { CityMapScreen } from '../../../../App';
+export default function GumushaneRoute() {
+  const router = useRouter();
+  const { place } = useLocalSearchParams<{ place?: string }>();
+  return <CityMapScreen city="Gümüşhane" onBack={() => router.back()} initialPlaceId={place} />;
+}
